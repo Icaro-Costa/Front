@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Exoplaneta - Icaro ML</title>
+    <style>
+        /* ESTILOS DE TEMA E ESTRUTURA */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background-color: #000000; 
+            color: #E0E0FF; 
+            overflow-x: hidden; 
+        }
+        #container {
+            position: relative;
+            z-index: 1; 
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        h1 { color: #87CEEB; border-bottom: 2px solid #4a4a6b; padding-bottom: 10px; }
+        h2 { color: #ADD8E6; margin-top: 0; padding-top: 10px; }
+        hr { border-color: #4a4a6b; }
+        
+        /* ESTRUTURA COLUNAR */
+        #input-columns {
+            display: flex;
+            justify-content: space-between;
+            gap: 40px; 
+            margin-bottom: 20px;
+            padding: 10px 0;
+            border-bottom: 1px solid #4a4a6b;
+        }
+        .input-group {
+            width: 50%;
+        }
+        
+        /* ESTILOS DO FORMULÁRIO E BOTÃO */
+        .form-group { margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .form-group label { width: 45%; font-weight: bold; }
+        .form-group input { 
+            width: 50%; padding: 8px; border: 1px solid #4a4a6b; border-radius: 4px; 
+            background-color: #1a1a2e; color: #ADD8E6;
+        }
+
+        /* ESTILOS DE VALIDAÇÃO */
+        input:invalid {
+            box-shadow: 0 0 5px red;
+        }
+        
+        /* NOVA LINHA PARA O BOTÃO */
+        #submit-row {
+            margin-top: 30px; 
+            text-align: center;
+        }
+        button { 
+            padding: 12px 25px; 
+            background-color: #ff5722; 
+            color: white; border: none; border-radius: 5px; cursor: pointer; font-size: 18px;
+            box-shadow: 0 0 10px rgba(255, 87, 34, 0.5);
+            transition: background-color 0.3s;
+        }
+        button:hover:not(:disabled) { background-color: #e64a19; }
+        button:disabled {
+            background-color: #4a4a6b; /* Cor cinza quando desabilitado */
+            cursor: not-allowed;
+        }
+        
+        /* RESULTADO E ANIMAÇÃO */
+        #resultado { margin-top: 25px; padding: 15px; border: 2px solid #87CEEB; border-radius: 5px; background-color: #1a1a2e; }
+        .pred-label { font-size: 1.5em; font-weight: bold; color: #4CAF50; }
+        canvas { display: block; position: fixed; top: 0; left: 0; z-index: -1; }
+    </style>
+</head>
+<body>
+    <canvas id="starfield"></canvas>
+
+    <div id="container">
+        <h1>Sistema de Vetting de Exoplanetas</h1>
+        <p>Modelo Random Forest Multiclasse.</p>
+        <hr>
+
+        <form id="predictionForm">
+            <div id="input-columns">
+                
+                <div class="input-group">
+                    <h2>Parâmetros do Trânsito e Planeta</h2>
+                    <div class="form-group"><label for="koi_period">1. Período Orbital (koi_period):</label><input type="number" step="any" id="koi_period" name="koi_period" value="5.412203927" required></div>
+                    <div class="form-group"><label for="koi_time0bk">2. Época do Trânsito (koi_time0bk):</label><input type="number" step="any" id="koi_time0bk" name="koi_time0bk" value="133.1430890" required></div>
+                    <div class="form-group"><label for="koi_impact">3. Parâmetro de Impacto (koi_impact):</label><input type="number" step="any" id="koi_impact" name="koi_impact" value="0.7870" required></div>
+                    <div class="form-group"><label for="koi_duration">4. Duração do Trânsito (koi_duration):</label><input type="number" step="any" id="koi_duration" name="koi_duration" value="2.94720" required></div>
+                    <div class="form-group"><label for="koi_depth">5. Profundidade Trânsito (koi_depth):</label><input type="number" step="any" id="koi_depth" name="koi_depth" value="601.60" required></div>
+                    <div class="form-group"><label for="koi_prad">6. Raio Planetário (koi_prad):</label><input type="number" step="any" id="koi_prad" name="koi_prad" value="2.94" required></div>
+                    <div class="form-group"><label for="koi_teq">7. Temp. Equilíbrio (koi_teq):</label><input type="number" step="any" id="koi_teq" name="koi_teq" value="1093.0" required></div>
+                </div>
+                
+                <div class="input-group">
+                    <h2>Parâmetros Estelares</h2>
+                    <div class="form-group"><label for="koi_insol">8. Fluxo de Insol. (koi_insol):</label><input type="number" step="any" id="koi_insol" name="koi_insol" value="337.68" required></div>
+                    <div class="form-group"><label for="koi_steff">9. Temp. Estrela (koi_steff):</label><input type="number" step="any" id="koi_steff" name="koi_steff" value="5779.00" required></div>
+                    <div class="form-group"><label for="koi_slogg">10. Gravidade Estelar (koi_slogg):</label><input type="number" step="any" id="koi_slogg" name="koi_slogg" value="4.339" required></div>
+                    <div class="form-group"><label for="koi_srad">11. Raio Estelar (koi_srad):</label><input type="number" step="any" id="koi_srad" name="koi_srad" value="1.0870" required></div>
+                    <div class="form-group"><label for="koi_smass">12. Massa Estelar (koi_smass):</label><input type="number" step="any" id="koi_smass" name="koi_smass" value="0.95" required></div>
+                    
+                    <div class="form-group"></div>
+                </div>
+            </div>
+
+            <div id="submit-row">
+                <button type="submit" id="submitButton">CLASSIFICAR</button>
+            </div>
+        </form>
+
+        <div id="resultado">
+            <h2>Resultado da Classificação de IA</h2>
+            <p id="predicao">Status: Aguardando submissão...</p>
+            <div id="probabilidades"></div>
+        </div>
+    </div>
+
+    <script>
+        // LÓGICA DE ANIMAÇÃO JS (Campo Estelar)
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        const stars = [];
+        const numStars = 150;
+
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+        }
+
+        class Star {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.radius = Math.random() * 1.5;
+                this.velocity = Math.random() * 0.5 + 0.1;
+                this.color = 'rgba(255, 255, 255,' + (Math.random() * 0.7 + 0.3) + ')';
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                this.y += this.velocity;
+                if (this.y > height) {
+                    this.y = 0;
+                    this.x = Math.random() * width;
+                }
+            }
+        }
+
+        function createStars() {
+            for (let i = 0; i < numStars; i++) {
+                stars.push(new Star());
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.4)'; 
+            ctx.fillRect(0, 0, width, height);
+
+            stars.forEach(star => {
+                star.update();
+                star.draw();
+            });
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        createStars();
+        animate();
+
+
+        // LÓGICA DA PREDIÇÃO (API CALL)
+        const submitButton = document.getElementById('submitButton');
+        const predicaoP = document.getElementById('predicao');
+
+        // Adiciona validação de números
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.oninput = function() {
+                // Remove caracteres não numéricos ou ponto/vírgula excessivos
+                this.value = this.value.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1');
+            };
+        });
+
+
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault(); 
+            
+            const form = e.target;
+            const data = {};
+            const probDiv = document.getElementById('probabilidades');
+
+            // Desabilitar botão e mostrar status
+            submitButton.disabled = true;
+            submitButton.textContent = "PROCESSANDO...";
+            predicaoP.textContent = "Status: Enviando dados para o modelo (Aguarde)...";
+            probDiv.innerHTML = "";
+
+            for (let i = 0; i < form.elements.length; i++) {
+                const element = form.elements[i];
+                if (element.name) {
+                    data[element.name] = parseFloat(element.value); 
+                }
+            }
+
+            fetch('http://127.0.0.1:5000/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data),
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Erro HTTP: ${response.status}. API está rodando?`);
+                }
+                return response.json();
+            })
+            .then(result => {
+                // 3. Processa e exibe o resultado
+                let labelColor = '#ADD8E6';
+                if (result.predicao_rotulo === 'EXOPLANETA CONFIRMADO') {
+                    labelColor = '#4CAF50'; 
+                } else if (result.predicao_rotulo === 'FALSO POSITIVO') {
+                    labelColor = '#FF5722';
+                } else if (result.predicao_rotulo === 'CANDIDATO PLANETÁRIO') {
+                    labelColor = '#FFC107'; 
+                }
+
+                predicaoP.innerHTML = `**PREDIÇÃO FINAL:** <span class="pred-label" style="color: ${labelColor};">${result.predicao_rotulo}</span>`;
+                
+                probDiv.innerHTML = '<h3>Probabilidades Detalhadas:</h3>';
+                for (const [key, value] of Object.entries(result.probabilidades)) {
+                    const p = document.createElement('p');
+                    const label = key.replace('_', ' ').toUpperCase();
+                    p.className = 'prob-item';
+                    p.textContent = `${label}: ${value}`;
+                    probDiv.appendChild(p);
+                }
+            })
+            .catch(error => {
+                predicaoP.textContent = `Erro Crítico: ${error.message}. Reinicie a API.`;
+            })
+            .finally(() => {
+                // Re-habilita o botão APÓS o processo
+                submitButton.disabled = false;
+                submitButton.textContent = "CLASSIFICAR";
+            });
+        });
+    </script>
+
+</body>
+</html>
